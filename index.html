@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>KSR Bus Tracker</title>
+<meta name="description" content="Live GPS tracking for K.S.R. Educational Institutions college buses.">
+<meta name="theme-color" content="#0B1220">
+
+<!-- PWA: installable app manifest -->
+<link rel="manifest" href="./manifest.json">
+
+<!-- Icons -->
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+
+<!-- iOS home-screen behaviour -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KSR Bus">
+<meta name="mobile-web-app-capable" content="yes">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B1220; --card:#141D2E; --border:#232F45; --text:#EDEFF3; --muted:#8B95A7;
+    --ink:#0B1220; --paper:#F7F5F0; --amber:#FFB627; --plate:#0B1220; --plate-border:#2C3A55; --plate-text:#FFB627;
+  }
+  [data-theme="light"]{
+    --bg:#F7F5F0; --card:#FFFFFF; --border:#E4E0D6; --text:#161A22; --muted:#6B7280;
+    --ink:#161A22; --paper:#F7F5F0; --amber:#B5710A; --plate:#161A22; --plate-border:#2C3A55; --plate-text:#FFC85C;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;transition:background .2s,color .2s;}
+  .mono{font-family:'JetBrains Mono','IBM Plex Mono',monospace;}
+  .display{font-family:'Barlow Condensed',system-ui,sans-serif;}
+  .wrap{max-width:480px;margin:0 auto;padding:0 16px 100px;}
+  header.app{position:sticky;top:0;z-index:30;background:color-mix(in srgb, var(--bg) 95%, transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);}
+  .headrow{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 12px;max-width:480px;margin:0 auto;}
+  .brand{font-weight:800;font-size:24px;line-height:1;letter-spacing:-0.02em;}
+  .brand .amber{color:var(--amber);}
+  .sub{font-size:11px;color:var(--muted);margin-top:4px;letter-spacing:.02em;}
+  .iconbtn{padding:10px;border-radius:999px;background:var(--card);border:1px solid var(--border);cursor:pointer;color:var(--text);display:flex;align-items:center;justify-content:center;}
+  .iconbtn:active{transform:scale(.94);}
+  main{padding-top:16px;}
+  .section-title{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;font-weight:700;font-size:18px;letter-spacing:-0.01em;}
+  .section-title small{color:var(--muted);font-weight:400;font-size:13px;margin-left:6px;}
+  .searchbtn{width:100%;display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--border);color:var(--muted);cursor:pointer;font-size:14px;text-align:left;}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0;}
+  .stat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px 0;border-radius:14px;background:var(--card);border:1px solid var(--border);}
+  .stat .val{font-family:'Barlow Condensed';font-weight:700;font-size:22px;line-height:1;}
+  .stat .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+  .card{width:100%;display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--border);cursor:pointer;margin-bottom:8px;text-align:left;}
+  .card:active{transform:scale(.99);}
+  .badge{flex-shrink:0;width:44px;height:44px;border-radius:10px;background:var(--plate);border:2px solid var(--plate-border);display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .badge.lg{width:76px;height:76px;border-radius:14px;}
+  .badge .num{font-weight:700;color:var(--plate-text);line-height:1;font-size:16px;}
+  .badge.lg .num{font-size:22px;}
+  .badge .lbl{font-size:6px;color:var(--plate-text);opacity:.6;text-transform:uppercase;letter-spacing:.2em;margin-top:2px;}
+  .badge.lg .lbl{font-size:8px;}
+  .cardbody{flex:1;min-width:0;}
+  .veh{font-size:14px;font-weight:600;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .meta{font-size:12px;color:var(--muted);margin-top:2px;}
+  .star{padding:8px;margin:-8px;cursor:pointer;color:var(--muted);display:flex;}
+  .star.active{color:var(--amber);}
+  .chev{color:var(--muted);}
+  .empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:60px 20px;}
+  .empty .circ{width:56px;height:56px;border-radius:999px;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;margin-bottom:12px;color:var(--muted);}
+  .empty .t{font-weight:600;}
+  .empty .s{font-size:13px;color:var(--muted);margin-top:4px;max-width:260px;}
+  .infobox{display:flex;gap:10px;padding:14px;border-radius:12px;background:var(--card);border:1px solid var(--border);margin-top:8px;}
+  .infobox p{font-size:12px;color:var(--muted);line-height:1.5;margin:0;}
+  nav.bottom{position:fixed;bottom:0;left:0;right:0;z-index:30;background:color-mix(in srgb, var(--bg) 95%, transparent);backdrop-filter:blur(8px);border-top:1px solid var(--border);}
+  .navgrid{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);padding:8px;}
+  .navbtn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;background:none;border:none;cursor:pointer;color:var(--muted);}
+  .navbtn.active{color:var(--amber);}
+  .navbtn span{font-size:10px;font-weight:500;}
+  .searchbar{position:relative;margin-bottom:16px;}
+  .searchbar input{width:100%;padding:12px 36px 12px 38px;border-radius:14px;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:14px;outline:none;}
+  .searchbar input:focus{box-shadow:0 0 0 3px color-mix(in srgb, var(--amber) 40%, transparent);}
+  .searchbar .ic-l{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);}
+  .searchbar .ic-r{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);cursor:pointer;background:none;border:none;}
+  .resultcount{font-size:12px;color:var(--muted);margin-bottom:8px;}
+  .overlay{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px);}
+  .sheet{width:100%;max-width:480px;background:var(--bg);border-radius:24px 24px 0 0;border:1px solid var(--border);max-height:88vh;overflow-y:auto;animation:slideUp .22s ease-out;}
+  @keyframes slideUp{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .sheethead{position:sticky;top:0;background:var(--bg);padding:14px 20px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+  .sheethead .tag{font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:var(--muted);font-weight:700;}
+  .sheetbody{padding:20px;display:flex;flex-direction:column;gap:18px;}
+  .row{display:flex;align-items:center;gap:14px;}
+  .livedot{width:8px;height:8px;border-radius:999px;background:#10b981;display:inline-block;margin-right:6px;animation:pulse 1.6s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .kv{padding:12px;border-radius:10px;background:var(--card);border:1px solid var(--border);}
+  .kv .k{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:4px;}
+  .kv .v{font-weight:600;}
+  .btn-primary{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:15px;border-radius:14px;background:var(--amber);color:var(--ink);font-weight:700;font-size:15px;border:none;cursor:pointer;}
+  .btn-primary:active{transform:scale(.98);}
+  .hint{font-size:12px;color:var(--muted);text-align:center;margin-top:-10px;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .btn-sq{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:11px;}
+  .btn-wa{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;background:rgba(16,185,129,.1);color:#10b981;border:1px solid rgba(16,185,129,.3);font-weight:600;font-size:13px;cursor:pointer;}
+  .qrbox{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;border-radius:12px;background:var(--card);border:1px solid var(--border);}
+  .qrbox img{width:160px;height:160px;border-radius:10px;background:#fff;padding:4px;}
+  .qrbox span{font-size:12px;color:var(--muted);}
+  .settingsrow{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--border);}
+  .settingsrow:last-child{border-bottom:none;}
+  .settingsgroup{border-radius:14px;background:var(--card);border:1px solid var(--border);overflow:hidden;margin-bottom:16px;}
+  .togglepair{display:flex;border-radius:8px;overflow:hidden;border:1px solid var(--border);}
+  .togglepair button{padding:7px 12px;font-size:12px;font-weight:600;border:none;cursor:pointer;background:none;color:var(--muted);display:flex;align-items:center;gap:4px;}
+  .togglepair button.on{background:var(--amber);color:var(--ink);}
+  .clearbtn{width:100%;display:flex;align-items:center;justify-content:space-between;padding:16px;border:none;background:none;cursor:pointer;color:var(--text);border-bottom:1px solid var(--border);}
+  .clearbtn:last-child{border-bottom:none;}
+  .clearbtn .txt{color:var(--amber);font-size:12px;font-weight:600;}
+  .toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.3);animation:fadeUp .2s ease-out;}
+  @keyframes fadeUp{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+  svg{display:block;}
+</style>
+</head>
+<body data-theme="dark">
+
+<header class="app">
+  <div class="headrow">
+    <div>
+      <div class="brand display">KSR <span class="amber">Bus</span> Tracker</div>
+      <div class="sub">K.S.R. Educational Institutions · Transport Division</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="iconbtn" id="installBtn" aria-label="Install app" style="display:none;" onclick="triggerInstall()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+      <button class="iconbtn" id="themeToggle" aria-label="Toggle theme"></button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="content"></div>
+</main>
+
+<nav class="bottom">
+  <div class="navgrid" id="bottomNav"></div>
+</nav>
+
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+/* ================= DATA ================= */
+const RAW_BUSES = [
+["12","TN 28 X 4466","https://app.gpstrack.in/url/De9QnqIJ"],
+["14","TN 28 E 2255","https://app.gpstrack.in/url/6gfyeIi9"],
+["15","TN 28 U 4005","https://app.gpstrack.in/url/n6ULyuqH"],
+["16","TN 28 E 8118","https://app.gpstrack.in/url/9CQWSFqH"],
+["22","TN 27 R 3355","https://app.gpstrack.in/url/HS9arBSQ"],
+["24","TN 28 T 4555","https://app.gpstrack.in/url/VyUkXlmy"],
+["26","TN 28 T 5834","https://app.gpstrack.in/url/ZjTUtOcB"],
+["27","TN 28 T 7677","https://app.gpstrack.in/url/iMheYvjU"],
+["31","TN 28 S 2377","https://app.gpstrack.in/url/aH40en16"],
+["32","TN 33 J 5434","https://app.gpstrack.in/url/Y8ct6CAU"],
+["33","TN 29 D 6565","https://app.gpstrack.in/url/s8YOxxN2"],
+["34","TN 34 3336","https://app.gpstrack.in/url/vgSKRArs"],
+["35","TN 34 B 3777","https://app.gpstrack.in/url/5bxXyvCa"],
+["36","TN 28 K 6456","https://app.gpstrack.in/url/4Mc4C1u4"],
+["37","TN 34 D 3939","https://app.gpstrack.in/url/JcSIgbEJ"],
+["38","TN 34 D 3949","https://app.gpstrack.in/url/WCn3d5fp"],
+["39","TN 34 E 2903","https://app.gpstrack.in/url/reBozRda"],
+["40","TN 34 E 2895","https://app.gpstrack.in/url/dulhvMcv"],
+["41","TN 34 E 2928","https://app.gpstrack.in/url/84fDmqs5"],
+["43","TN 34 F 2209","https://app.gpstrack.in/url/mimeqpmg"],
+["44","TN 34 F 2221","https://app.gpstrack.in/url/wwAulMGD"],
+["46","TN 34 F 4590","https://app.gpstrack.in/url/c9HEFCyb"],
+["50","TN 34 F 6836","https://app.gpstrack.in/url/9G29d4oB"],
+["51","TN 34 F 6843","https://app.gpstrack.in/url/4Gn0W9br"],
+["52","TN 34 F 6825","https://app.gpstrack.in/url/rXGs4AtS"],
+["53","TN 34 H 2385","https://app.gpstrack.in/url/FDbU7RIt"],
+["54","TN 34 H 2397","https://app.gpstrack.in/url/L1qkAb98"],
+["55","TN 34 H 2404","https://app.gpstrack.in/url/Qk5tu45P"],
+["56","TN 34 H 2405","https://app.gpstrack.in/url/EILAntBs"],
+["57","TN 34 H 2457","https://app.gpstrack.in/url/CXToFJ1d"],
+["58","TN 34 H 2460","https://app.gpstrack.in/url/nsdWhPXb"],
+["59","TN 34 H 3268","https://app.gpstrack.in/url/SmCplqTE"],
+["60","TN 34 H 3287","https://app.gpstrack.in/url/10LAZDTY"],
+["61","TN 34 H 3682","https://app.gpstrack.in/url/Mv7Ioszv"],
+["62","TN 34 H 3849","https://app.gpstrack.in/url/6Xi1Xo2C"],
+["63","TN 34 H 4342","https://app.gpstrack.in/url/IkqEPOFz"],
+["64","TN 34 H 4369","https://app.gpstrack.in/url/oiAnzMHu"],
+["65","TN 34 H 4596","https://app.gpstrack.in/url/SOIvEqWt"],
+["66","TN 34 H 4947","https://app.gpstrack.in/url/8ghYwYNW"],
+["67","TN 34 H 4962","https://app.gpstrack.in/url/ryUmr0qS"],
+["68","TN 34 J 3583","https://app.gpstrack.in/url/jLfZqBB6"],
+["69","TN 34 J 3606","https://app.gpstrack.in/url/uM0WFqbd"],
+["70","TN 34 J 3580","https://app.gpstrack.in/url/0DNYP1NP"],
+["71","TN 34 J 3649","https://app.gpstrack.in/url/ceN8csUu"],
+["72","TN 34 J 3706","https://app.gpstrack.in/url/E8RJQAzq"],
+["73","TN 34 J 3692","https://app.gpstrack.in/url/6enHmF9I"],
+["74","TN 34 J 3755","https://app.gpstrack.in/url/FfSMVC5b"],
+["75","TN 34 J 3758","https://app.gpstrack.in/url/nuIItnja"],
+["76","TN 34 J 3731","https://app.gpstrack.in/url/haPEwO9x"],
+["77","TN 34 J 3822","https://app.gpstrack.in/url/8fa53tm5"],
+["78","TN 34 J 3818","https://app.gpstrack.in/url/C4oiicTh"],
+["79","TN 34 J 3840","https://app.gpstrack.in/url/5xIoGcMF"],
+["80","TN 34 J 3934","https://app.gpstrack.in/url/ogvATvkz"],
+["81","TN 34 J 3926","https://app.gpstrack.in/url/nIXwu2ws"],
+["82","TN 34 J 3910","https://app.gpstrack.in/url/WCcpkwhw"],
+["83","TN 34 J 8625","https://app.gpstrack.in/url/nWiVvElE"],
+["84","TN 34 J 8620","https://app.gpstrack.in/url/kMHVaeDl"],
+["85","TN 34 J 8662","https://app.gpstrack.in/url/BKngNIIG"],
+["86","TN 34 J 8659","https://app.gpstrack.in/url/wSU9tuuz"],
+["87","TN 34 J 9518","https://app.gpstrack.in/url/u2pfrnMD"],
+["88","TN 22 BH 2477","https://app.gpstrack.in/url/LFwc51RV"],
+["89","TN 22 BH 2529","https://app.gpstrack.in/url/JKGLgKDF"],
+["90","TN 22 BH 2540","https://app.gpstrack.in/url/2Hmn6DLx"],
+["91","TN 22 BH 2478","https://app.gpstrack.in/url/n1LrZG0e"],
+["92","TN 34 K 9885","https://app.gpstrack.in/url/stvC3cnd"],
+["93","TN 34 K 9903","https://app.gpstrack.in/url/eOmhk9vz"],
+["94","TN 33 K 9972","https://app.gpstrack.in/url/pOk4MNOh"],
+["95","TN 34 L 0248","https://app.gpstrack.in/url/nkqa6RKx"],
+["96","TN 34 L 0262","https://app.gpstrack.in/url/W2LGR3xB"],
+["97","TN 34 L 0306","https://app.gpstrack.in/url/Jra2McVb"],
+["98","TN 34 L 0375","https://app.gpstrack.in/url/AZQLAPqy"],
+["99","TN 34 L 0911","https://app.gpstrack.in/url/SxnnMbLW"],
+["100","TN 34 L 4848","https://app.gpstrack.in/url/fOv6zt8r"],
+["101","TN 34 L 0920","https://app.gpstrack.in/url/1IvI4C6d"],
+["102","TN 34 L 0981","https://app.gpstrack.in/url/WwqflpeL"],
+["103","TN 34 L 0987","https://app.gpstrack.in/url/OFllewJh"],
+["104","TN 34 L 1013","https://app.gpstrack.in/url/S6Ydwiog"],
+["105","TN 34 L 1162","https://app.gpstrack.in/url/z1WMITs9"],
+["106","TN 34 L 1163","https://app.gpstrack.in/url/yf55SUvZ"],
+["107","TN 34 P 0685","https://app.gpstrack.in/url/5EAyfHbJ"],
+["108","TN 34 P 0831","https://app.gpstrack.in/url/VU4Y4clx"],
+["109","TN 34 P 0768","https://app.gpstrack.in/url/4adRHkZC"],
+["110","TN 34 P 0687","https://app.gpstrack.in/url/flwdCVUv"],
+["111","TN 34 P 0864","https://app.gpstrack.in/url/Hg9Pojs1"],
+["112","TN 34 P 1081","https://app.gpstrack.in/url/IzcuvKym"],
+["113","TN 34 P 3228","https://app.gpstrack.in/url/jNTsrpAU"],
+["114","TN 34 P 3278","https://app.gpstrack.in/url/IUtQr9Ce"],
+["115","TN 34 P 3205","https://app.gpstrack.in/url/NB3kNyXX"],
+["116","TN 34 P 3254","https://app.gpstrack.in/url/H0Cd92tB"],
+["117","TN 34 R 1935","https://app.gpstrack.in/url/qg8IUFsI"],
+["118","TN 34 R 2655","https://app.gpstrack.in/url/RDlHdwxa"],
+["119","TN 34 R 3668","https://app.gpstrack.in/url/rzy9DRtt"],
+["120","TN 34 R 4147","https://app.gpstrack.in/url/D0ojnqWa"],
+["121","TN 34 R 4578","https://app.gpstrack.in/url/4NQP11PN"],
+["122","TN 34 R 4754","https://app.gpstrack.in/url/r7ZUwspK"],
+["123","TN 34 R 5314","https://app.gpstrack.in/url/WwtCaJCx"],
+["124","TN 34 R 6165","https://app.gpstrack.in/url/HKtNWlcC"],
+["125","TN 34 R 6510","https://app.gpstrack.in/url/mZ8TaK8s"],
+["126","TN 34 S 3048","https://app.gpstrack.in/url/k3PIUXfu"],
+["127","TN 34 T 0868","https://app.gpstrack.in/url/sAMdpMfu"],
+["128","TN 34 T 0892","https://app.gpstrack.in/url/u5DQSBlF"],
+["129","TN 34 T 0898","https://app.gpstrack.in/url/QT8Xo7SX"],
+["130","TN 34 T 0904","https://app.gpstrack.in/url/XQ8y9UvT"],
+["131","TN 34 T 0907","https://app.gpstrack.in/url/pWHNYnHX"],
+["132","TN 34 T 1161","https://app.gpstrack.in/url/a9GmFGWe"],
+["133","TN 34 T 1193","https://app.gpstrack.in/url/oSxKee3r"],
+["134","TN 34 T 1203","https://app.gpstrack.in/url/Nq1kbont"],
+["135","TN 34 T 1519","https://app.gpstrack.in/url/eYFLEtVo"],
+["136","TN 34 T 1779","https://app.gpstrack.in/url/v1SzMmGl"],
+["137","TN 34 T 2821","https://app.gpstrack.in/url/2v9KKLGM"],
+["138","TN 34 T 2833","https://app.gpstrack.in/url/NSX1FYoP"],
+["139","TN 34 T 2850","https://app.gpstrack.in/url/9Y9wzzEh"],
+["140","TN 34 T 2858","https://app.gpstrack.in/url/Jpr87mlJ"],
+["141","TN 34 T 2863","https://app.gpstrack.in/url/zGQviw1Q"],
+["142","TN 34 U 7846","https://app.gpstrack.in/url/8GKG9xL0"],
+["143","TN 34 U 8094","https://app.gpstrack.in/url/UXuA9RwS"],
+["144","TN 34 U 8146","https://app.gpstrack.in/url/hMl0Xnmj"],
+["145","TN 34 U 8148","https://app.gpstrack.in/url/1xuNDkYW"],
+["146","TN 34 U 8194","https://app.gpstrack.in/url/FJUVsnSA"],
+["147","TN 34 U 8197","https://app.gpstrack.in/url/QAcT9ny5"],
+["148","TN 34 U 8442","https://app.gpstrack.in/url/hOD7IAxy"],
+["149","TN 34 U 8426","https://app.gpstrack.in/url/qLcPJ3HO"],
+["150","TN 34 U 8447","https://app.gpstrack.in/url/ttUpwV0N"],
+["151","TN 34 U 8453","https://app.gpstrack.in/url/oHES45uO"],
+["152","TN 34 U 9372","https://app.gpstrack.in/url/513MfgQ7"],
+["153","TN 34 U 9426","https://app.gpstrack.in/url/jIugOXRz"],
+["154","TN 34 W 4722","https://app.gpstrack.in/url/Bx7wGheH"],
+["155","TN 34 W 4752","https://app.gpstrack.in/url/wizsisuT"],
+["156","TN 34 W 4772","https://app.gpstrack.in/url/Zeh109Tu"],
+["157","TN 34 W 4817","https://app.gpstrack.in/url/uKF1sLyB"],
+["158","TN 34 W 4826","https://app.gpstrack.in/url/U6kivtzk"],
+["159","TN 34 W 4880","https://app.gpstrack.in/url/mNoLz83r"],
+["160","TN 34 W 4927","https://app.gpstrack.in/url/ySbxWtmu"],
+["161","TN 34 W 4938","https://app.gpstrack.in/url/XTUqofb8"],
+["162","TN 34 W 5126","https://app.gpstrack.in/url/bIQmslDm"],
+["163","TN 34 W 5251","https://app.gpstrack.in/url/uslHx1kE"],
+["164","TN 34 Z 9684","https://app.gpstrack.in/url/k1jI15uv"],
+["165","TN 34 Z 9643","https://app.gpstrack.in/url/WfVKTGY0"],
+["166","TN 11 AH 2235","https://app.gpstrack.in/url/erZZlnZO"],
+["167","TN 11 AH 2335","https://app.gpstrack.in/url/aJFf2R6O"],
+["168","TN 11 AH 2435","https://app.gpstrack.in/url/pOBS4QIX"],
+["169","TN 11 AH 2535","https://app.gpstrack.in/url/1UPyW8Nq"],
+["170","TN 11 AM 7135","https://app.gpstrack.in/url/LuPKgRb0"],
+["171","TN 11 AM 7335","https://app.gpstrack.in/url/a10e4pnv"],
+["172","TN 11 AM 7535","https://app.gpstrack.in/url/5pMcZG3s"],
+["173","TN 11 AM 7635","https://app.gpstrack.in/url/yleE21yj"],
+["174","TN 11 AM 7935","https://app.gpstrack.in/url/3pdcVyZP"]
+];
+const BUSES = RAW_BUSES.map(([route,vehicle,link]) => ({id:route, route, vehicle, link}));
+const DATA_DATE = "08.08.2025";
+const APP_VERSION = "1.0.0 (standalone)";
+const LS = {
+  theme:"ksr_theme", fav:"ksr_favourites", recents:"ksr_recents"
+};
+
+/* ================= STATE ================= */
+let state = {
+  theme: localStorage.getItem(LS.theme) || "dark",
+  favourites: JSON.parse(localStorage.getItem(LS.fav) || "[]"),
+  recents: JSON.parse(localStorage.getItem(LS.recents) || "[]"),
+  tab: "home",
+  query: "",
+  activeBus: null,
+  showQr: false,
+  confirmFav: false,
+  confirmRecents: false
+};
+
+function persist(){
+  localStorage.setItem(LS.theme, state.theme);
+  localStorage.setItem(LS.fav, JSON.stringify(state.favourites));
+  localStorage.setItem(LS.recents, JSON.stringify(state.recents));
+}
+
+/* ================= ICONS (inline SVG, no deps) ================= */
+const ic = {
+  search: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+  star: (filled)=>`<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="${filled?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+  bus: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>`,
+  clock: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+  chevron: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`,
+  x: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
+  info: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>`,
+  home: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+  settings: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+  sun: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
+  moon: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
+  nav: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>`,
+  copy: `<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`,
+  qr: `<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>`,
+  share: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>`,
+  trash: `<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
+  check: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`
+};
+
+/* ================= HELPERS ================= */
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function fuzzyMatch(query, bus){
+  const q = query.trim().toLowerCase();
+  if(!q) return true;
+  const route = bus.route.toLowerCase();
+  const vehicle = bus.vehicle.toLowerCase().replace(/\s+/g,'');
+  const qCompact = q.replace(/\s+/g,'');
+  return route === q || route.startsWith(q) || route.includes(q) || vehicle.includes(qCompact);
+}
+function rankResults(query, list){
+  const q = query.trim().toLowerCase();
+  const qCompact = q.replace(/\s+/g,'');
+  return [...list].sort((a,b)=>{
+    const score = (bus)=>{
+      const route = bus.route.toLowerCase();
+      const vehicle = bus.vehicle.toLowerCase().replace(/\s+/g,'');
+      if(route === q) return 0;
+      if(route.startsWith(q)) return 1;
+      if(vehicle.startsWith(qCompact)) return 2;
+      if(vehicle.includes(qCompact)) return 3;
+      return 4;
+    };
+    return score(a) - score(b);
+  });
+}
+function qrUrl(link){
+  return `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(link)}`;
+}
+function findBus(id){ return BUSES.find(b=>b.id===id); }
+
+let toastTimer = null;
+function showToast(msg){
+  const root = document.getElementById('toastRoot');
+  root.innerHTML = `<div class="toast">${ic.check}${esc(msg)}</div>`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ root.innerHTML=''; }, 2200);
+}
+
+/* ================= RENDER PIECES ================= */
+function routeBadge(route, lg){
+  return `<div class="badge ${lg?'lg':''}"><span class="num mono">${esc(route)}</span><span class="lbl">Route</span></div>`;
+}
+
+function busCard(bus, isFav){
+  return `
+  <div class="card" data-open="${bus.id}">
+    ${routeBadge(bus.route,false)}
+    <div class="cardbody">
+      <div class="veh mono">${esc(bus.vehicle)}</div>
+      <div class="meta">Route ${esc(bus.route)} · Live GPS</div>
+    </div>
+    <div class="star ${isFav?'active':''}" data-fav="${bus.id}">${ic.star(isFav)}</div>
+    <div class="chev">${ic.chevron}</div>
+  </div>`;
+}
+
+function emptyState(iconSvg, title, subtitle){
+  return `<div class="empty"><div class="circ">${iconSvg}</div><div class="t">${esc(title)}</div><div class="s">${esc(subtitle)}</div></div>`;
+}
+
+function statCard(iconSvg, label, value){
+  return `<div class="stat">${iconSvg}<span class="val display">${value}</span><span class="lbl">${esc(label)}</span></div>`;
+}
+
+/* ================= TABS ================= */
+function renderHome(){
+  const favBuses = state.favourites.map(findBus).filter(Boolean);
+  const recentBuses = state.recents.map(findBus).filter(Boolean);
+  return `
+    <div class="searchbtn" id="goSearch">${ic.search}<span>Search by route or vehicle number…</span></div>
+    <div class="stats">
+      ${statCard(`<span style="color:var(--amber)">${ic.bus}</span>`, 'Total buses', BUSES.length)}
+      ${statCard(`<span style="color:var(--amber)">${ic.star(false)}</span>`, 'Favourites', favBuses.length)}
+      ${statCard(`<span style="color:var(--amber)">${ic.clock}</span>`, 'Recent', recentBuses.length)}
+    </div>
+    <div class="section-title">Favourite routes</div>
+    ${favBuses.length===0
+      ? `<p style="font-size:13px;color:var(--muted);margin-top:8px;">Star a bus from search results to pin it here.</p>`
+      : favBuses.slice(0,5).map(b=>busCard(b, true)).join('')}
+    <div class="section-title" style="margin-top:24px;">Recently viewed</div>
+    ${recentBuses.length===0
+      ? `<p style="font-size:13px;color:var(--muted);margin-top:8px;">Buses you check will show up here for quick access.</p>`
+      : recentBuses.slice(0,5).map(b=>busCard(b, state.favourites.includes(b.id))).join('')}
+    <div class="infobox">
+      ${ic.info}
+      <p>Route data imported from the Transport Division sheet dated ${DATA_DATE}, covering ${BUSES.length} routes. Live tracking needs an internet connection.</p>
+    </div>
+  `;
+}
+
+function renderSearch(){
+  const results = state.query.trim()
+    ? rankResults(state.query, BUSES.filter(b=>fuzzyMatch(state.query,b))).slice(0,40)
+    : [];
+  let body;
+  if(!state.query.trim()){
+    body = emptyState(ic.search, 'Find a bus', `Search across all ${BUSES.length} routes by route number or vehicle registration.`);
+  } else if(results.length===0){
+    body = emptyState(ic.bus, 'No matches', 'Check the route or vehicle number and try again.');
+  } else {
+    body = `<div class="resultcount">${results.length} result${results.length!==1?'s':''}</div>` +
+      results.map(b=>busCard(b, state.favourites.includes(b.id))).join('');
+  }
+  return `
+    <div class="searchbar">
+      <span class="ic-l">${ic.search}</span>
+      <input id="searchInput" value="${esc(state.query)}" placeholder="Route no. (e.g. 45) or vehicle no. (e.g. TN 34)" autocomplete="off">
+      ${state.query ? `<button class="ic-r" id="clearSearch">${ic.x}</button>` : ''}
+    </div>
+    ${body}
+  `;
+}
+
+function renderFavourites(){
+  const favBuses = state.favourites.map(findBus).filter(Boolean);
+  return `
+    <div class="section-title">Favourites <small>(${favBuses.length})</small></div>
+    ${favBuses.length===0
+      ? emptyState(ic.star(false), 'No favourites yet', 'Tap the star on any bus to pin it here for quick access.')
+      : favBuses.map(b=>busCard(b,true)).join('')}
+  `;
+}
+
+function renderSettings(){
+  return `
+    <div class="section-title">Settings</div>
+    <div class="settingsgroup">
+      <div class="settingsrow">
+        <div style="display:flex;align-items:center;gap:10px;"><span style="color:var(--muted)">${ic.settings}</span><span style="font-size:14px;font-weight:500;">Appearance</span></div>
+        <div class="togglepair">
+          <button data-theme-set="light" class="${state.theme==='light'?'on':''}">${ic.sun} Light</button>
+          <button data-theme-set="dark" class="${state.theme==='dark'?'on':''}">${ic.moon} Dark</button>
+        </div>
+      </div>
+    </div>
+    <div class="settingsgroup">
+      <button class="clearbtn" id="clearFavBtn">
+        <div style="display:flex;align-items:center;gap:10px;"><span style="color:var(--muted)">${ic.trash}</span><span style="font-size:14px;font-weight:500;">Clear favourites</span></div>
+        <span class="txt">${state.confirmFav ? 'Tap to confirm' : 'Clear'}</span>
+      </button>
+      <button class="clearbtn" id="clearRecentsBtn">
+        <div style="display:flex;align-items:center;gap:10px;"><span style="color:var(--muted)">${ic.trash}</span><span style="font-size:14px;font-weight:500;">Clear recent history</span></div>
+        <span class="txt">${state.confirmRecents ? 'Tap to confirm' : 'Clear'}</span>
+      </button>
+    </div>
+    <div class="infobox" style="flex-direction:column;">
+      <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;">${ic.info} About</div>
+      <p style="margin-top:8px;">KSR Bus Tracker helps students and staff of K.S.R. Educational Institutions find live GPS tracking links for college transport buses. Route data covers ${BUSES.length} buses, imported from the Transport Division sheet dated ${DATA_DATE}.</p>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:10px;">
+        <span>Version</span><span class="mono">${APP_VERSION}</span>
+      </div>
+    </div>
+  `;
+}
+
+/* ================= MODAL (bus detail) ================= */
+function renderModal(){
+  const root = document.getElementById('modalRoot');
+  if(!state.activeBus){ root.innerHTML = ''; return; }
+  const bus = state.activeBus;
+  const isFav = state.favourites.includes(bus.id);
+  root.innerHTML = `
+    <div class="overlay" id="overlayBg">
+      <div class="sheet" id="sheetBox">
+        <div class="sheethead">
+          <span class="tag">Bus details</span>
+          <button class="iconbtn" id="closeSheet" style="padding:6px;">${ic.x}</button>
+        </div>
+        <div class="sheetbody">
+          <div class="row">
+            ${routeBadge(bus.route, true)}
+            <div>
+              <div class="veh mono" style="font-size:20px;">${esc(bus.vehicle)}</div>
+              <div style="display:flex;align-items:center;font-size:13px;color:var(--muted);margin-top:6px;"><span class="livedot"></span>Live tracking available</div>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="kv"><div class="k">Route No.</div><div class="v">${esc(bus.route)}</div></div>
+            <div class="kv"><div class="k">Data as of</div><div class="v">${DATA_DATE}</div></div>
+          </div>
+          <div>
+            <button class="btn-primary" id="trackLiveBtn">${ic.nav} Track Live</button>
+            <p class="hint">Opens the GPS provider's live map in a new tab. Requires internet access.</p>
+          </div>
+          <div class="grid3">
+            <button class="btn-sq" id="favBtn">${ic.star(isFav)}<span>${isFav?'Saved':'Favourite'}</span></button>
+            <button class="btn-sq" id="copyBtn">${ic.copy}<span>Copy link</span></button>
+            <button class="btn-sq" id="qrBtn">${ic.qr}<span>QR code</span></button>
+          </div>
+          <button class="btn-wa" id="waBtn">${ic.share} Share via WhatsApp</button>
+          ${state.showQr ? `
+            <div class="qrbox">
+              <img src="${qrUrl(bus.link)}" alt="QR code for route ${esc(bus.route)} live tracking link">
+              <span>Scan to open on another device</span>
+            </div>` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('overlayBg').addEventListener('click', (e)=>{ if(e.target.id==='overlayBg'){ closeModal(); } });
+  document.getElementById('closeSheet').addEventListener('click', closeModal);
+  document.getElementById('trackLiveBtn').addEventListener('click', ()=>{ window.open(bus.link, '_blank', 'noopener,noreferrer'); });
+  document.getElementById('favBtn').addEventListener('click', ()=>{ toggleFav(bus.id); });
+  document.getElementById('copyBtn').addEventListener('click', async ()=>{
+    try{ await navigator.clipboard.writeText(bus.link); showToast('Tracking link copied'); }
+    catch(e){ showToast("Couldn't copy — long-press the link instead"); }
+  });
+  document.getElementById('qrBtn').addEventListener('click', ()=>{ state.showQr = !state.showQr; renderModal(); });
+  document.getElementById('waBtn').addEventListener('click', ()=>{
+    const text = `KSR Bus Route ${bus.route} (${bus.vehicle}) — Live tracking: ${bus.link}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  });
+}
+function closeModal(){ state.activeBus = null; state.showQr = false; renderModal(); }
+
+/* ================= ACTIONS ================= */
+function toggleFav(id){
+  if(state.favourites.includes(id)) state.favourites = state.favourites.filter(x=>x!==id);
+  else state.favourites = [...state.favourites, id];
+  persist();
+  renderAll();
+}
+function openBus(bus){
+  state.activeBus = bus;
+  state.showQr = false;
+  state.recents = [bus.id, ...state.recents.filter(x=>x!==bus.id)].slice(0,12);
+  persist();
+  renderAll();
+}
+function setTab(tab){
+  state.tab = tab;
+  if(tab === 'search'){ state.query = state.query || ''; }
+  renderAll();
+  if(tab === 'search'){ setTimeout(()=>{ const el=document.getElementById('searchInput'); if(el){ el.focus(); } },0); }
+}
+
+/* ================= MAIN RENDER ================= */
+function renderContent(){
+  const el = document.getElementById('content');
+  if(state.tab==='home') el.innerHTML = renderHome();
+  else if(state.tab==='search') el.innerHTML = renderSearch();
+  else if(state.tab==='favourites') el.innerHTML = renderFavourites();
+  else if(state.tab==='settings') el.innerHTML = renderSettings();
+  bindContentEvents();
+}
+function renderNav(){
+  const tabs = [
+    {id:'home', label:'Home', icon: ic.home},
+    {id:'search', label:'Search', icon: ic.search},
+    {id:'favourites', label:'Favourites', icon: ic.star(state.tab==='favourites')},
+    {id:'settings', label:'Settings', icon: ic.settings}
+  ];
+  document.getElementById('bottomNav').innerHTML = tabs.map(t=>`
+    <button class="navbtn ${state.tab===t.id?'active':''}" data-tab="${t.id}">${t.icon}<span>${t.label}</span></button>
+  `).join('');
+  document.querySelectorAll('[data-tab]').forEach(b=>{
+    b.addEventListener('click', ()=> setTab(b.getAttribute('data-tab')));
+  });
+}
+function renderThemeToggle(){
+  document.getElementById('themeToggle').innerHTML = state.theme==='dark' ? ic.sun : ic.moon;
+}
+function applyTheme(){
+  document.body.setAttribute('data-theme', state.theme);
+}
+
+function bindContentEvents(){
+  document.querySelectorAll('[data-open]').forEach(card=>{
+    card.addEventListener('click', (e)=>{
+      if(e.target.closest('[data-fav]')) return;
+      const id = card.getAttribute('data-open');
+      openBus(findBus(id));
+    });
+  });
+  document.querySelectorAll('[data-fav]').forEach(star=>{
+    star.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      toggleFav(star.getAttribute('data-fav'));
+    });
+  });
+  const goSearch = document.getElementById('goSearch');
+  if(goSearch) goSearch.addEventListener('click', ()=> setTab('search'));
+
+  const searchInput = document.getElementById('searchInput');
+  if(searchInput){
+    searchInput.addEventListener('input', (e)=>{
+      state.query = e.target.value;
+      renderContent();
+      const el = document.getElementById('searchInput');
+      if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    });
+  }
+  const clearSearch = document.getElementById('clearSearch');
+  if(clearSearch) clearSearch.addEventListener('click', ()=>{ state.query=''; renderContent(); document.getElementById('searchInput').focus(); });
+
+  document.querySelectorAll('[data-theme-set]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      state.theme = btn.getAttribute('data-theme-set');
+      persist(); applyTheme(); renderThemeToggle(); renderContent();
+    });
+  });
+
+  const clearFavBtn = document.getElementById('clearFavBtn');
+  if(clearFavBtn) clearFavBtn.addEventListener('click', ()=>{
+    if(state.confirmFav){ state.favourites=[]; state.confirmFav=false; persist(); showToast('Favourites cleared'); renderContent(); }
+    else { state.confirmFav = true; renderContent(); }
+  });
+  const clearRecentsBtn = document.getElementById('clearRecentsBtn');
+  if(clearRecentsBtn) clearRecentsBtn.addEventListener('click', ()=>{
+    if(state.confirmRecents){ state.recents=[]; state.confirmRecents=false; persist(); showToast('Recent history cleared'); renderContent(); }
+    else { state.confirmRecents = true; renderContent(); }
+  });
+}
+
+function renderAll(){
+  applyTheme();
+  renderThemeToggle();
+  renderNav();
+  renderContent();
+  renderModal();
+}
+
+document.getElementById('themeToggle').addEventListener('click', ()=>{
+  state.theme = state.theme==='dark' ? 'light' : 'dark';
+  persist(); applyTheme(); renderThemeToggle(); renderContent();
+});
+
+renderAll();
+
+/* ================= PWA: service worker registration ================= */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.warn("Service worker registration failed:", err);
+    });
+  });
+}
+
+/* ================= PWA: install prompt (Android/Chrome) ================= */
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btn = document.getElementById("installBtn");
+  if (btn) btn.style.display = "flex";
+});
+function triggerInstall(){
+  if(!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.finally(() => {
+    deferredInstallPrompt = null;
+    const btn = document.getElementById("installBtn");
+    if (btn) btn.style.display = "none";
+  });
+}
+window.addEventListener("appinstalled", () => {
+  showToast("KSR Bus Tracker installed");
+});
+</script>
+</body>
+</html>
